@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My AI Assistant</title>
+
+<style>
+body{
+font-family:Arial,sans-serif;
+max-width:900px;
+margin:auto;
+padding:20px;
+}
+
+#chat{
+height:500px;
+overflow-y:auto;
+border:1px solid #ddd;
+padding:15px;
+border-radius:10px;
+}
+
+.message{
+margin:12px 0;
+padding:10px;
+border-radius:8px;
+}
+
+.user{
+background:#e9f3ff;
+}
+
+.ai{
+background:#f3f3f3;
+}
+
+textarea{
+width:100%;
+height:100px;
+margin-top:10px;
+}
+
+button{
+padding:10px 16px;
+cursor:pointer;
+}
+
+pre{
+background:#111;
+color:#fff;
+padding:12px;
+overflow:auto;
+border-radius:8px;
+position:relative;
+}
+
+.copy-btn{
+float:right;
+margin-bottom:6px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>AI Assistant</h2>
+
+<div id="chat"></div>
+
+<textarea id="prompt"
+placeholder="Ask anything..."></textarea>
+
+<br><br>
+
+<button onclick="sendMessage()">Send</button>
+
+<script>
+
+const BACKEND_URL =
+"https://YOUR-WORKER.workers.dev";
+
+function escapeHtml(text){
+const div=document.createElement("div");
+div.textContent=text;
+return div.innerHTML;
+}
+
+function renderCodeBlocks(text){
+
+const codeRegex=/```([\s\S]*?)```/g;
+
+return text.replace(codeRegex,(match,code)=>{
+
+const safe=escapeHtml(code);
+
+return `
+<button class="copy-btn"
+onclick="copyCode(this)">
+Copy
+</button>
+
+<pre><code>${safe}</code></pre>
+`;
+
+});
+}
+
+function copyCode(btn){
+
+const code=
+btn.nextElementSibling.innerText;
+
+navigator.clipboard.writeText(code);
+
+btn.innerText="Copied!";
+
+setTimeout(()=>{
+btn.innerText="Copy";
+},2000);
+}
+
+async function sendMessage(){
+
+const input=
+document.getElementById("prompt");
+
+const prompt=input.value.trim();
+
+if(!prompt) return;
+
+const chat=
+document.getElementById("chat");
+
+chat.innerHTML+=`
+<div class="message user">
+<b>You:</b><br>
+${escapeHtml(prompt)}
+</div>
+`;
+
+input.value="";
+
+try{
+
+const response=
+await fetch(BACKEND_URL,{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({prompt})
+});
+
+const data=
+await response.json();
+
+chat.innerHTML+=`
+<div class="message ai">
+<b>AI:</b><br>
+${renderCodeBlocks(data.reply)}
+</div>
+`;
+
+chat.scrollTop=
+chat.scrollHeight;
+
+}catch(e){
+
+chat.innerHTML+=`
+<div class="message ai">
+Error contacting AI server.
+</div>
+`;
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
